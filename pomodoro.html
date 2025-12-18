@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>番茄鐘計時器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 
+                0 8px 32px 0 rgba(251, 191, 36, 0.15),
+                inset 0 1px 0 0 rgba(255, 255, 255, 0.8),
+                inset 0 -1px 0 0 rgba(255, 255, 255, 0.3);
+        }
+        
+        .glass-button {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.8);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(251, 191, 36, 0.2);
+        }
+        
+        .glass-button:active {
+            transform: translateY(0);
+        }
+        
+        .gradient-border {
+            position: relative;
+            border-radius: 1rem;
+        }
+        
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 1rem;
+            padding: 2px;
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.5), rgba(251, 146, 60, 0.5), rgba(253, 224, 71, 0.5));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+        }
+
+        .blob {
+            animation: float 8s ease-in-out infinite;
+        }
+        .blob-2 {
+            animation: float 10s ease-in-out infinite reverse;
+        }
+        .blob-3 {
+            animation: float 12s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen relative overflow-hidden bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50">
+    <!-- 動態背景液態效果 -->
+    <div class="absolute inset-0 overflow-hidden">
+        <div class="blob absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-amber-200/40 to-orange-200/40 rounded-full blur-3xl"></div>
+        <div class="blob-2 absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-yellow-200/40 to-amber-200/40 rounded-full blur-3xl"></div>
+        <div class="blob-3 absolute top-1/2 left-1/2 w-96 h-96 bg-gradient-to-br from-orange-200/30 to-yellow-200/30 rounded-full blur-3xl" style="transform: translate(-50%, -50%);"></div>
+    </div>
+
+    <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+        <div class="glass-card gradient-border rounded-3xl p-8 w-full max-w-md">
+            <!-- 模式選擇 -->
+            <div class="flex gap-3 mb-10">
+                <button onclick="changeMode('work')" id="btn-work" class="flex-1 py-3 px-4 rounded-2xl font-medium transition-all duration-300 bg-gradient-to-br from-amber-400 to-orange-400 text-white shadow-lg shadow-amber-300/50 scale-105">
+                    專注時間
+                </button>
+                <button onclick="changeMode('shortBreak')" id="btn-shortBreak" class="flex-1 py-3 px-4 rounded-2xl font-medium transition-all duration-300 glass-button text-amber-700">
+                    短休息
+                </button>
+                <button onclick="changeMode('longBreak')" id="btn-longBreak" class="flex-1 py-3 px-4 rounded-2xl font-medium transition-all duration-300 glass-button text-amber-700">
+                    長休息
+                </button>
+            </div>
+
+            <!-- 計時器顯示 -->
+            <div class="text-center mb-10">
+                <div class="relative inline-block">
+                    <div id="timer-display" class="text-8xl font-bold bg-gradient-to-br from-amber-600 to-orange-600 bg-clip-text text-transparent mb-6 font-mono tracking-tight">
+                        25:00
+                    </div>
+                    <div id="timer-glow" class="absolute inset-0 bg-gradient-to-r from-amber-400 to-orange-400 opacity-0 blur-2xl"></div>
+                </div>
+                <div id="mode-label" class="text-amber-600 text-xl font-medium">
+                    專注時間
+                </div>
+            </div>
+
+            <!-- 控制按鈕 -->
+            <div class="flex gap-5 justify-center">
+                <button onclick="toggleTimer()" id="play-btn" class="glass-button rounded-full p-7 shadow-lg hover:shadow-xl relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-gradient-to-br from-amber-400 to-orange-400 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></div>
+                    <svg id="play-icon" class="relative z-10 text-amber-700" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <svg id="pause-icon" class="relative z-10 text-amber-700 hidden" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="4" width="4" height="16"></rect>
+                        <rect x="14" y="4" width="4" height="16"></rect>
+                    </svg>
+                </button>
+                <button onclick="resetTimer()" class="glass-button rounded-full p-7 shadow-lg hover:shadow-xl relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-gradient-to-br from-orange-300 to-yellow-400 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></div>
+                    <svg class="relative z-10 text-amber-700" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 說明文字 -->
+            <div class="mt-10 text-center text-amber-600/80 text-sm font-medium">
+                ☕ 使用番茄工作法，保持專注，提高效率 🧋
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let minutes = 25;
+        let seconds = 0;
+        let isActive = false;
+        let currentMode = 'work';
+        let interval = null;
+
+        const modes = {
+            work: { duration: 25, label: '專注時間', color: 'from-amber-400 to-orange-400' },
+            shortBreak: { duration: 5, label: '短休息', color: 'from-orange-300 to-yellow-400' },
+            longBreak: { duration: 15, label: '長休息', color: 'from-yellow-300 to-amber-300' }
+        };
+
+        function updateDisplay() {
+            const display = document.getElementById('timer-display');
+            display.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            const glow = document.getElementById('timer-glow');
+            if (isActive) {
+                glow.classList.remove('opacity-0');
+                glow.classList.add('opacity-20', 'animate-pulse');
+            } else {
+                glow.classList.add('opacity-0');
+                glow.classList.remove('opacity-20', 'animate-pulse');
+            }
+        }
+
+        function toggleTimer() {
+            playClickSound();
+            isActive = !isActive;
+            
+            const playIcon = document.getElementById('play-icon');
+            const pauseIcon = document.getElementById('pause-icon');
+            
+            if (isActive) {
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                startTimer();
+            } else {
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+                stopTimer();
+            }
+            
+            updateDisplay();
+        }
+
+        function startTimer() {
+            interval = setInterval(() => {
+                if (seconds === 0) {
+                    if (minutes === 0) {
+                        stopTimer();
+                        isActive = false;
+                        document.getElementById('play-icon').classList.remove('hidden');
+                        document.getElementById('pause-icon').classList.add('hidden');
+                        playSound();
+                        updateDisplay();
+                    } else {
+                        minutes--;
+                        seconds = 59;
+                        updateDisplay();
+                    }
+                } else {
+                    seconds--;
+                    updateDisplay();
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (interval) {
+                clearInterval(interval);
+                interval = null;
+            }
+        }
+
+        function resetTimer() {
+            playClickSound();
+            stopTimer();
+            isActive = false;
+            minutes = modes[currentMode].duration;
+            seconds = 0;
+            document.getElementById('play-icon').classList.remove('hidden');
+            document.getElementById('pause-icon').classList.add('hidden');
+            updateDisplay();
+        }
+
+        function changeMode(mode) {
+            playClickSound();
+            stopTimer();
+            isActive = false;
+            currentMode = mode;
+            minutes = modes[mode].duration;
+            seconds = 0;
+            
+            document.getElementById('play-icon').classList.remove('hidden');
+            document.getElementById('pause-icon').classList.add('hidden');
+            document.getElementById('mode-label').textContent = modes[mode].label;
+            
+            // 更新按鈕樣式
+            ['work', 'shortBreak', 'longBreak'].forEach(m => {
+                const btn = document.getElementById(`btn-${m}`);
+                if (m === mode) {
+                    btn.className = `flex-1 py-3 px-4 rounded-2xl font-medium transition-all duration-300 bg-gradient-to-br ${modes[m].color} text-white shadow-lg shadow-amber-300/50 scale-105`;
+                } else {
+                    btn.className = 'flex-1 py-3 px-4 rounded-2xl font-medium transition-all duration-300 glass-button text-amber-700';
+                }
+            });
+            
+            updateDisplay();
+        }
+
+        function playSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        function playClickSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 600;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        // 初始化
+        updateDisplay();
+    </script>
+</body>
+</html>
